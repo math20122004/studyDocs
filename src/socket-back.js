@@ -1,28 +1,37 @@
-import { text } from "express";
+import {
+  adicionarDocumento,
+  atualizaDocumento,
+  encontrarDocumento,
+  excluirDocumento,
+  obterDocumentos,
+} from "./documentosDb.js";
 import io from "./server.js";
 
-const documentos = [
-  {
-    nome: "JavaScript",
-    texto: "Texto js...",
-  },
-  {
-    nome: "Node",
-    texto: "Texto node...",
-  },
-  {
-    nome: "Socket.io",
-    texto: "Texto socket...",
-  },
-];
-
 io.on("connection", (socket) => {
-  console.log("Um cliente se conectou. ID:", socket.id);
+  socket.on("obter-documento", async (devolverDocumentos) => {
+    const documentos = await obterDocumentos();
 
-  socket.on("selecionar_documento", (nomeDocumento, devolverTexto) => {
+    devolverDocumentos(documentos);
+  });
+
+  socket.on("adicionar_documento", async (nome) => {
+    const documentoExiste = (await encontrarDocumento(nome)) !== null;
+
+    if (documentoExiste) {
+      socket.emit("documento_existente", nome);
+    } else {
+      const resultado = await adicionarDocumento(nome);
+
+      if (resultado.acknowledged) {
+        io.emit("adicionar_documento_interface", nome);
+      }
+    }
+  });
+
+  socket.on("selecionar_documento", async (nomeDocumento, devolverTexto) => {
     socket.join(nomeDocumento);
 
-    const documento = encontrarDocumento(nomeDocumento);
+    const documento = await encontrarDocumento(nomeDocumento);
 
     if (documento) {
       // socket.emit("texto_documento", text_editor_clients.texto)
@@ -31,22 +40,20 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("text_editor", ({ texto, nomeDocumento }) => {
+  socket.on("text_editor", async ({ texto, nomeDocumento }) => {
     // socket.broadcast.emit("text_editor_clients", text);
-    const documento = encontrarDocumento(nomeDocumento);
+    const atualizacao = await atualizaDocumento(nomeDocumento, texto);
 
-    if (documento) {
-      documento.texto = texto;
-      
+    if (atualizacao.modifiedCount) {
       socket.to(nomeDocumento).emit("text_editor_clients", texto);
     }
   });
+
+  socket.on("excluir_documento", async (nome) => {
+    const resultado = await excluirDocumento(nome);
+
+    if (resultado.acknowledged) {
+      io.emit("excluir_documento_sucesso", nome);
+    }
+  });
 });
-
-const encontrarDocumento = (nomeDocumento) => {
-  const documento = documentos.find(
-    (documento) => documento.nome === nomeDocumento,
-  );
-
-  return documento;
-};

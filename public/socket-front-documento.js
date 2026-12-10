@@ -1,4 +1,4 @@
-import { atualizaTextoEditor } from "./documento.js";
+import { alertarERedirecionar, atualizaTextoEditor } from "./documento.js";
 
 const socket = io();
 
@@ -16,4 +16,12 @@ const selecionarDocumento = (nome) => {
   });
 };
 
-export { emititTextoEditor, selecionarDocumento };
+const emititExcluirDocumento = (nome) => {
+  socket.emit("excluir_documento", nome);
+};
+
+socket.on("excluir_documento_sucesso", (nome) => {
+  alertarERedirecionar(nome);
+});
+
+export { emititTextoEditor, selecionarDocumento, emititExcluirDocumento };

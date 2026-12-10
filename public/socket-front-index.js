@@ -1,0 +1,27 @@
+import { inserirLinkDocumento, removerLinkDocumento } from "./index.js";
+
+const socket = io();
+
+socket.emit("obter-documento", (documentos) => {
+  documentos.forEach((documento) => {
+    inserirLinkDocumento(documento.nome);
+  });
+});
+
+const emitirAdicionarDocumento = (nome) => {
+  socket.emit("adicionar_documento", nome);
+};
+
+socket.on("adicionar_documento_interface", (nome) => {
+  inserirLinkDocumento(nome);
+});
+
+socket.on("documento_existente", (nome) => {
+  alert(`O documento ${nome} já existe.`)
+})
+
+socket.on("excluir_documento_sucesso", (nome) => {
+  removerLinkDocumento(nome)
+})
+
+export { emitirAdicionarDocumento };

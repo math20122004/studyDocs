@@ -20,7 +20,9 @@
   },
   "homepage": "https://github.com/math20122004/studyDocs#readme",
   "dependencies": {
+    "dotenv": "^18.0.10",
     "express": "^4.22.3",
+    "mongodb": "4.11",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
